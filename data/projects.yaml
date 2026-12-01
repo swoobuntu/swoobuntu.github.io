@@ -5,7 +5,7 @@
   role: "담당 파트 : Database(DR), Observability, Governance"
   summary: >-
     AWS EKS를 주 사이트, GCP를 대기 사이트로 두고 샘플 뱅킹 앱(마이크로서비스 6종)을 운영하며,
-    RDS에서 Cloud SQL로 연속 복제하는 크로스클라우드 DR을 Terraform·GitOps로 구축하고 장애 주입 시연까지 수행했습니다.
+    RDS에서 Cloud SQL로 연속 복제하는 크로스클라우드 DR을 Terraform·GitOps로 구축, 장애 주입 시연까지 수행
   highlights:
     - Active-Standby + AWS DMS CDC + HA VPN(터널 4개, BGP) DR 설계
     - 복제 슬롯 WAL 적체 최대 9GB → 0.06GB로 해소
