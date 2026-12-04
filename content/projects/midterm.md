@@ -6,27 +6,25 @@ description: "Spring PetClinic AWS 3-Tier 인프라의 네트워크·보안 설�
 meta:
   - { label: "기간", value: "2026.06.30 – 07.14 (2주)" }
   - { label: "과정", value: "KDT 멀티클라우드 엔지니어 부트캠프 4기 · 중간 프로젝트" }
-  - { label: "담당 파트", value: "네트워크 · 보안" }
+  - { label: "팀 구성", value: "5인 팀 프로젝트" }
   - { label: "구축 방식", value: "AWS 콘솔" }
 repos:
   - { label: "설계 문서 저장소", url: "https://github.com/swoobuntu/aws-3tier-network-security" }
 ---
 
-## 프로젝트 요약
+## 프로젝트 개요
 
 | 항목 | 내용 |
 |---|---|
 | 무엇을 | 동물병원 관리 웹앱(Spring PetClinic)을 운영하기 위한 AWS 3-Tier 인프라 |
 | 목표 | 과제 필수 요소(Apache · Tomcat · RDS MySQL · mod_proxy)를 구축하고, AWS Well-Architected 6 Pillars 기준으로 설계 결정을 점검 |
-| 팀 구성 | 네트워크/보안(본인) · WEB · WAS · DB · 모니터링 |
+| 담당 역할 | **네트워크 · 보안** 설계 · 구축 (팀 파트 : 네트워크/보안 · WEB · WAS · DB · 모니터링) |
 | 구축 결과 | VPC 1 · 서브넷 16 (2 AZ) · 커스텀 NACL 8 · **NAT Gateway 0** · VPC 엔드포인트 7 · WAF 규칙 6 |
 
-| 담당 파트 | 핵심 결정 | 주요 서비스 |
+| 구성 | 핵심 설계 | 주요 서비스 |
 |---|---|---|
-| [네트워크](#part-network) | 티어 예약형 대역, NAT 없는 사설 네트워크, 로드밸런서 망 분리 | VPC · 서브넷 · 라우팅 테이블 · NACL · VPC 엔드포인트 |
-| [보안](#part-security) | 보안그룹 참조 체인, Bastion 없는 접속, WAF 규칙 선별, 보안 관측 | 보안그룹 · SSM · IAM · AWS WAF · GuardDuty · CloudTrail · Flow Logs |
-
-> 파트별 구성 : **설계 근거** → **구축 — 용도별 서비스** → **문제 해결**
+| [네트워크](#network) | 티어 예약형 대역, NAT 없는 사설 네트워크, 로드밸런서 망 분리 | VPC · 서브넷 · 라우팅 테이블 · NACL · VPC 엔드포인트 |
+| [보안](#security) | 보안그룹 참조 체인, Bastion 없는 접속, WAF 규칙 선별, 보안 관측 | 보안그룹 · SSM · IAM · AWS WAF · GuardDuty · CloudTrail · Flow Logs |
 
 ## 전체 구조
 
@@ -52,9 +50,25 @@ flowchart TB
     end
 ```
 
-## 담당 파트 ① 네트워크 {#part-network}
+## 네트워크 구성 {#network}
 
-### 설계 근거
+### 구성
+
+| 용도 | 서비스 | 구성 |
+|---|---|---|
+| 네트워크 경계 | VPC | `10.0.0.0/16` 1개, 2 AZ(2a · 2c) |
+| 계층 배치 | 서브넷 | 8개 티어(PUBLIC · ELB-PUB · ELB-PRIV · WEB · WAS · REDIS · DB · VPC-ENDPOINT) × 2 AZ = 16개, AZ 슬롯 규칙(2a +0, 2c +2)으로 AZ 추가 시 대역 중복 방지 |
+| 인터넷 진입 | Internet Gateway · PUBLIC-RT | IGW 1개, `0.0.0.0/0 → IGW`는 PUBLIC · ELB-PUB 티어에만 |
+| 내부 경로 | PRIVATE-RT | 목적지는 `10.0.0.0/16 → local`과 S3 프리픽스 리스트 → 게이트웨이 엔드포인트 두 가지뿐, **NAT Gateway 0개** |
+| 서브넷 경계 통제 | NACL | 티어 예약 대역 단위 커스텀 NACL 8개, Stateless라 응답 포트까지 명시 |
+| AWS 서비스 사설 접속 | VPC 엔드포인트 (Interface) | ssm · ssmmessages · ec2messages · monitoring · logs · secretsmanager 6종, VPC-ENDPOINT 티어에 두고 Private DNS 활성화 |
+| AWS 서비스 사설 접속 | VPC 엔드포인트 (Gateway) | S3 1종, PRIVATE-RT에 경로 추가 |
+| DB · 캐시 · LB 연동 | RDS · ElastiCache 서브넷 그룹, ALB | DB · REDIS 티어 서브넷으로 서브넷 그룹 구성, 두 ALB는 ELB-PUB · ELB-PRIV에 배치 |
+| 검증 | AWS CLI | 구축 후 VPC · 서브넷 · NACL · 라우팅 · 엔드포인트를 조회해 설계 문서와 대조 — 모두 일치 |
+
+[![VPC 엔드포인트 — Systems Manager · CloudWatch · Secrets Manager는 PrivateLink, S3는 Gateway](/images/midterm/vpc-endpoints.png)](/images/midterm/vpc-endpoints.png)
+
+### 설계 포인트
 
 **목표** : 티어 · 가용영역 확장 시 네트워크 규칙 수정이 필요 없는 대역 구조와, 인터넷에 의존하지 않는 프라이빗 서버 운영 환경 구성
 
@@ -88,63 +102,11 @@ flowchart TB
 | secretsmanager | WAS 기동 시 DB 접속정보 조회 실패로 Tomcat 미기동, 서비스 전체 장애 |
 | s3 (Gateway) | Amazon Linux 패키지 설치와 S3 업로드 불가 |
 
-> **트레이드오프** : VPC 엔드포인트 비용이 프로젝트 비용의 약 38%(13일 기준) 차지. 외부 패키지 저장소 사용 불가로 WEB 파트 Apache 소스 빌드
+> **트레이드오프** : VPC 엔드포인트 비용이 프로젝트 비용의 약 38%(13일 기준) 차지. 외부 패키지 저장소 사용 불가로 WEB 서버 Apache 소스 빌드
 
-### 구축 — 용도별 서비스
+## 보안 구성 {#security}
 
-| 용도 | 서비스 | 구성 |
-|---|---|---|
-| 네트워크 경계 | VPC | `10.0.0.0/16` 1개, 2 AZ(2a · 2c) |
-| 계층 배치 | 서브넷 | 8개 티어(PUBLIC · ELB-PUB · ELB-PRIV · WEB · WAS · REDIS · DB · VPC-ENDPOINT) × 2 AZ = 16개, AZ 슬롯 규칙(2a +0, 2c +2)으로 AZ 추가 시 대역 중복 방지 |
-| 인터넷 진입 | Internet Gateway · PUBLIC-RT | IGW 1개, `0.0.0.0/0 → IGW`는 PUBLIC · ELB-PUB 티어에만 |
-| 내부 경로 | PRIVATE-RT | 목적지는 `10.0.0.0/16 → local`과 S3 프리픽스 리스트 → 게이트웨이 엔드포인트 두 가지뿐, **NAT Gateway 0개** |
-| 서브넷 경계 통제 | NACL | 티어 예약 대역 단위 커스텀 NACL 8개, Stateless라 응답 포트까지 명시 |
-| AWS 서비스 사설 접속 | VPC 엔드포인트 (Interface) | ssm · ssmmessages · ec2messages · monitoring · logs · secretsmanager 6종, VPC-ENDPOINT 티어에 두고 Private DNS 활성화 |
-| AWS 서비스 사설 접속 | VPC 엔드포인트 (Gateway) | S3 1종, PRIVATE-RT에 경로 추가 |
-| 다른 파트 연동 | RDS · ElastiCache 서브넷 그룹, ALB | DB · REDIS 티어 서브넷으로 서브넷 그룹 구성, 두 ALB는 ELB-PUB · ELB-PRIV에 배치 |
-| 검증 | AWS CLI | 구축 후 VPC · 서브넷 · NACL · 라우팅 · 엔드포인트를 조회해 설계 문서와 대조 — 모두 일치 |
-
-[![VPC 엔드포인트 — Systems Manager · CloudWatch · Secrets Manager는 PrivateLink, S3는 Gateway](/images/midterm/vpc-endpoints.png)](/images/midterm/vpc-endpoints.png)
-
-## 담당 파트 ② 보안 {#part-security}
-
-### 설계 근거
-
-**목표** : 계층 간 침해 확산 차단, 관리용 포트와 장기 자격증명 제거, 보안 이벤트 기록 확보
-
-**① 계층별 방어 : WAF · NACL · 보안그룹 역할 분담, 보안그룹 참조 체인**
-
-![트래픽이 지나는 세 관문 — WAF → NACL → 보안그룹](/diagrams/defense-in-depth.svg)
-
-| 관문 | 계층 · 단위 | 성격 | 역할 |
-|---|---|---|---|
-| AWS WAF | L7 · Public ALB | 요청 내용 검사 | SQL 인젝션 · 알려진 악성 입력 · 과도 요청 차단 |
-| NACL | L3–4 · 서브넷(티어) | Stateless | 티어 간 허용 대역 · 포트 제한 |
-| 보안그룹 | L3–4 · 인스턴스 | Stateful | 앞뒤 계층 보안그룹만 참조하는 체인 |
-
-- 보안그룹은 IP 대신 앞 계층 보안그룹 참조, 아웃바운드도 다음 계층 보안그룹의 지정 포트로만 허용 → WEB 서버 침해 시에도 DB 직접 접근 차단
-
-**② 접속 · 권한 : SSM Session Manager, IAM 그룹 · MFA 강제**
-
-- Bastion · SSH 대신 SSM Session Manager 사용으로 관리용 인바운드 포트 제거, 접속 이력은 CloudTrail · 세션 로그로 기록
-- 팀원 권한은 파트별 IAM 그룹으로 부여, MFA 미등록 계정의 작업 차단. 서버 접속은 인스턴스 `Tier` 태그 기준 범위 제한으로 설계
-
-**③ WAF · 보안 관측 : 관리형 규칙 선별, GuardDuty · Flow Logs · CloudTrail**
-
-- 관리형 규칙 전체 적용 시 Web ACL 한도(1,500 WCU) 초과 → 애플리케이션 특성(Java · DB 연동 · Amazon Linux)에 맞는 규칙 4종 선별, Count 관찰 후 Block 전환
-
-| 규칙 그룹 | WCU | 채택 |
-|---|---|---|
-| Common (OWASP 공통) | 700 | ✅ |
-| SQL Injection | 200 | ✅ |
-| Known Bad Inputs | 200 | ✅ |
-| Linux | 200 | ✅ |
-| IP Reputation | 25 | — |
-| Anonymous IP | 50 | — |
-
-- 중간 점검 시 비활성 상태였던 GuardDuty · Flow Logs 활성화 및 CloudTrail 설정 점검. 실시간 감시는 CloudWatch, 감사 · 장기 보관은 S3로 구성
-
-### 구축 — 용도별 서비스
+### 구성
 
 **인스턴스 경계 — 보안그룹 참조 체인 · NACL**
 
@@ -183,6 +145,42 @@ flowchart TB
 | 알림 | CloudWatch Logs · SNS | CloudWatch Logs → SNS → Slack |
 
 [![보안 관측 — WAF · VPC Flow Logs · CloudTrail → CloudWatch Logs → SNS → Slack, CloudTrail · ALB → S3](/images/midterm/security-observability.png)](/images/midterm/security-observability.png)
+
+### 설계 포인트
+
+**목표** : 계층 간 침해 확산 차단, 관리용 포트와 장기 자격증명 제거, 보안 이벤트 기록 확보
+
+**① 계층별 방어 : WAF · NACL · 보안그룹 역할 분담, 보안그룹 참조 체인**
+
+![트래픽이 지나는 세 관문 — WAF → NACL → 보안그룹](/diagrams/defense-in-depth.svg)
+
+| 관문 | 계층 · 단위 | 성격 | 역할 |
+|---|---|---|---|
+| AWS WAF | L7 · Public ALB | 요청 내용 검사 | SQL 인젝션 · 알려진 악성 입력 · 과도 요청 차단 |
+| NACL | L3–4 · 서브넷(티어) | Stateless | 티어 간 허용 대역 · 포트 제한 |
+| 보안그룹 | L3–4 · 인스턴스 | Stateful | 앞뒤 계층 보안그룹만 참조하는 체인 |
+
+- 보안그룹은 IP 대신 앞 계층 보안그룹 참조, 아웃바운드도 다음 계층 보안그룹의 지정 포트로만 허용 → WEB 서버 침해 시에도 DB 직접 접근 차단
+
+**② 접속 · 권한 : SSM Session Manager, IAM 그룹 · MFA 강제**
+
+- Bastion · SSH 대신 SSM Session Manager 사용으로 관리용 인바운드 포트 제거, 접속 이력은 CloudTrail · 세션 로그로 기록
+- 팀원 권한은 파트별 IAM 그룹으로 부여, MFA 미등록 계정의 작업 차단. 서버 접속은 인스턴스 `Tier` 태그 기준 범위 제한으로 설계
+
+**③ WAF · 보안 관측 : 관리형 규칙 선별, GuardDuty · Flow Logs · CloudTrail**
+
+- 관리형 규칙 전체 적용 시 Web ACL 한도(1,500 WCU) 초과 → 애플리케이션 특성(Java · DB 연동 · Amazon Linux)에 맞는 규칙 4종 선별, Count 관찰 후 Block 전환
+
+| 규칙 그룹 | WCU | 채택 |
+|---|---|---|
+| Common (OWASP 공통) | 700 | ✅ |
+| SQL Injection | 200 | ✅ |
+| Known Bad Inputs | 200 | ✅ |
+| Linux | 200 | ✅ |
+| IP Reputation | 25 | — |
+| Anonymous IP | 50 | — |
+
+- 중간 점검 시 비활성 상태였던 GuardDuty · Flow Logs 활성화 및 CloudTrail 설정 점검. 실시간 감시는 CloudWatch, 감사 · 장기 보관은 S3로 구성
 
 ### 문제 해결 — WAF 오탐으로 인한 사진 업로드 차단
 
