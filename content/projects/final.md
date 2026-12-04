@@ -1,7 +1,7 @@
 ---
-title: "AWS · GCP 멀티클라우드 재해복구(DR) 인프라 구축"
+title: "AWS 기반 재해복구(DR) 아키텍처 구축"
 kicker: "KDT 최종 프로젝트"
-summary: "구글 샘플 뱅킹 앱 Bank of Anthos(마이크로서비스 6종)를 AWS 주 사이트와 GCP 대기 사이트에 걸쳐 운영하고, DMS CDC 복제 · HA VPN · 앱 무수정 관측 · 감사 체인으로 클라우드 단위 장애에 대비한 재해복구 인프라 구축"
+summary: "AWS 주 사이트와 보조 CSP(GCP) 대기 사이트로 구성한 재해복구 아키텍처 — DMS CDC 복제 · HA VPN · 앱 무수정 관측 · 감사 체인으로 클라우드 단위 장애 대비"
 description: "AWS EKS 주 사이트와 GCP 대기 사이트를 잇는 크로스클라우드 재해복구 — EKS · GKE, GitOps CI/CD, DMS CDC, HA VPN, Terraform, OpenTelemetry, 감사 체인"
 meta:
   - { label: "기간", value: "2026.08.31 – 10.02 (5주)" }
