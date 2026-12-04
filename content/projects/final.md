@@ -30,7 +30,7 @@ repos:
 
 | 구성 | 핵심 설계 | 주요 서비스 |
 |---|---|---|
-| [대상 애플리케이션](#app) | 상태 데이터는 DB 2개에만 존재<br>→ DR 범위를 DB 복제와 앱 재기동으로 한정 | Bank of Anthos · PostgreSQL |
+| [대상 애플리케이션](#app) | 기능별 컨테이너 마이크로서비스 6종 (Python 3 · Java 3)<br>쿠버네티스(EKS · GKE)에서 서비스 단위로 배포 · 확장 | Bank of Anthos · PostgreSQL · Valkey |
 | [전체 인프라 · DR](#infra) | 전환 : Pilot Light, 승인 후 전환<br>복제 : 비동기 CDC, 페일백 가능한 AWS DMS | Terraform · RDS · Cloud SQL · DMS · HA VPN · Route 53 |
 | [클러스터](#cluster) | 두 클라우드에서 같은 앱 정의 실행<br>기반 노드와 탄력 노드 분리 | EKS · Karpenter · GKE · HPA · Pod Identity |
 | [CI/CD](#cicd) | 한 번 빌드해 두 레지스트리로 배포<br>배포 기준은 Git (GitOps) | GitHub Actions · ECR · Artifact Registry · Argo CD · Kustomize |
@@ -51,12 +51,13 @@ repos:
 | 진입 | 서비스 도메인(Route 53) → Frontend (Python) | 웹 UI · 로그인 · 회원가입 화면<br>백엔드 API 호출 |
 | 계정 영역 | Userservice · Contacts (Python) → Accounts DB | 사용자 계정 · 로그인 인증 · JWT 발급<br>송금 대상 연락처 관리 |
 | 거래 영역 | Balance Reader · Ledger Writer · Transaction History (Java) → Ledger DB | 잔액 계산<br>송금 · 입금 요청 검증과 거래 기록<br>거래내역 조회 |
-| 캐시 · 세션 | ElastiCache Valkey | 로그인 세션 중앙 관리 (여러 파드가 로그인 상태 공유)<br>비민감 데이터 캐시 (연락처 · 잔액 · 거래내역) |
+| 캐시 · 세션 | ElastiCache Valkey (주 사이트)<br>Valkey (GCP 대기 사이트) | 로그인 세션 중앙 관리 (여러 파드가 로그인 상태 공유)<br>비민감 데이터 캐시 (연락처 · 잔액 · 거래내역) |
 | 영구 데이터 | RDS PostgreSQL (Accounts · Ledger) | Accounts : 사용자 · 연락처 데이터<br>Ledger : 모든 거래 원장<br>Multi-AZ 자동 장애조치 |
 
 **DR 관점의 설계 포인트**
 
-- **상태 위치** : 영구 데이터는 PostgreSQL 2개 DB(accounts · ledger)에만 존재, 세션 · 캐시(Valkey)는 재생성 가능, 서비스 파드는 무상태 → DR 범위를 DB 복제와 대기 사이트 앱 재기동으로 한정
+- **데이터 위치** : 원본 데이터(계정 · 연락처 · 거래 원장)는 PostgreSQL 2개 DB(accounts · ledger)에 저장, 서비스 파드는 무상태 → DR 복제 대상을 DB로 한정하고 앱은 대기 사이트에서 재기동
+- **Valkey 데이터** : 로그인 세션과 조회 캐시(연락처 · 잔액 · 거래내역) 보관. 사이트 간 복제 없이 사이트별 Valkey 운영 — 전환 시 앱이 대기 사이트 Valkey에 연결, 캐시는 Cloud SQL 원본으로 재생성, 세션은 재로그인으로 새로 생성
 - **데이터 정합성** : 거래 기록(ledger)은 유실 · 중복이 곧 금액 오류 → 복제 지연(RPO) 감시와 전환 시 시퀀스 보정 필요
 - **민감정보** : 계좌 · 라우팅번호, JWT, 가입 정보가 요청 · 로그에 포함 → 관측 데이터 외부 전송 전 마스킹 필요
 
@@ -85,6 +86,7 @@ repos:
 |---|---|---|
 | 클러스터 | EKS<br>서비스 파드 운영 · 정상 트래픽 처리 | GKE<br>최소 노드 풀만 상시 운영<br>앱 replicas 평상시 0 |
 | DB | RDS PostgreSQL 16 (Multi-AZ)<br>읽기 · 쓰기, DMS 원본 | Cloud SQL PostgreSQL 16 (단일 영역)<br>DMS 복제 대상, 앱 쓰기 차단 |
+| 캐시 · 세션 | ElastiCache Valkey<br>로그인 세션 · 조회 캐시 | Valkey<br>복제 없음, 전환 후 세션 · 캐시 새로 생성 |
 | 전환 절차 | 감지 · 알림 · 전환 요청 (자동)<br>→ 담당자 승인<br>→ DMS 중지 · 시퀀스 보정<br>→ GitOps로 GKE 앱 기동<br>→ DNS 전환 | |
 
 | 지표 | 목표 · 기준 | 산정 근거 |
