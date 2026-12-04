@@ -21,7 +21,7 @@ repos:
 | 담당 역할 | **네트워크 · 보안** 설계 · 구축<br>(팀 파트 : 네트워크/보안 · WEB · WAS · DB · 모니터링) |
 | 구축 결과 | VPC 1 · 서브넷 16 (2 AZ)<br>커스텀 NACL 8 · **NAT Gateway 0**<br>VPC 엔드포인트 7 · WAF 규칙 6 |
 
-| 구성 | 핵심 설계 | 주요 서비스 |
+| 구성 | 개요 | 주요 서비스 |
 |---|---|---|
 | [네트워크](#network) | 티어 예약형 대역<br>NAT 없는 사설 네트워크<br>로드밸런서 망 분리 | VPC · 서브넷 · 라우팅 테이블 · NACL · VPC 엔드포인트 |
 | [보안](#security) | 보안그룹 참조 체인<br>Bastion 없는 접속<br>WAF 규칙 선별<br>보안 관측 | 보안그룹 · SSM · IAM · AWS WAF · GuardDuty · CloudTrail · Flow Logs |

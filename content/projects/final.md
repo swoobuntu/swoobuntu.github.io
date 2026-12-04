@@ -28,7 +28,7 @@ repos:
 3. 애플리케이션 코드 무수정
 4. 민감정보 처리 (외부 전송 · 내부 보관 데이터 모두 마스킹)
 
-| 구성 | 핵심 설계 | 주요 서비스 |
+| 구성 | 개요 | 주요 서비스 |
 |---|---|---|
 | [대상 애플리케이션](#app) | 기능별 컨테이너 마이크로서비스 6종 (Python 3 · Java 3)<br>쿠버네티스(EKS · GKE)에서 서비스 단위로 배포 · 확장 | Bank of Anthos · PostgreSQL · Valkey |
 | [전체 인프라 · DR](#infra) | 전환 : Pilot Light, 승인 후 전환<br>복제 : 비동기 CDC, 페일백 가능한 AWS DMS | Terraform · RDS · Cloud SQL · DMS · HA VPN · Route 53 |
