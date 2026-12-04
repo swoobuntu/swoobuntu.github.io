@@ -17,8 +17,8 @@ repos:
 | 항목 | 내용 |
 |---|---|
 | 목적 | AWS 주 사이트에서 운영하는 금융 서비스를 보조 CSP(GCP) 대기 사이트로 전환할 수 있는 재해복구 아키텍처 구축 · 시연 |
-| 과제 요구사항 | Terraform 기반 IaC, 관리형 쿠버네티스(EKS · ECR) 운영 및 RDS 연동, CI/CD 구성, 보조 CSP 활용 DR, DR 시나리오별 RTO · RPO 목표 문서화, OpsNow 기반 멀티클라우드 자원 · 비용 통합관리 |
-| 구조 | AWS 서울(EKS · RDS) 주 사이트 → AWS DMS CDC → HA VPN → GCP 오사카(GKE · Cloud SQL) 대기 사이트 |
+| 과제 요구사항 | Terraform 기반 IaC<br>관리형 쿠버네티스(EKS · ECR) 운영 및 RDS 연동<br>CI/CD 구성<br>DR 구성 : 보조 CSP 활용, DR 시나리오별 RTO · RPO 목표 문서화<br>OpsNow 기반 멀티클라우드 자원 · 비용 통합관리 |
+| 구조 | 주 사이트 : AWS 서울 (EKS · RDS)<br>복제 경로 : AWS DMS CDC → HA VPN<br>대기 사이트 : GCP 오사카 (GKE · Cloud SQL) |
 | 담당 역할 | **Database(DR) · Observability · Governance** 설계 · 구축 |
 
 **설계 기준**
@@ -30,13 +30,13 @@ repos:
 
 | 구성 | 핵심 설계 | 주요 서비스 |
 |---|---|---|
-| [대상 애플리케이션](#app) | 상태 데이터는 DB 2개에만 존재 → DR 범위를 DB 복제와 앱 재기동으로 한정 | Bank of Anthos · PostgreSQL |
-| [전체 인프라 · DR](#infra) | Pilot Light, 승인 후 전환, 비동기 CDC, 페일백 가능한 AWS DMS | Terraform · RDS · Cloud SQL · DMS · HA VPN · Route 53 |
-| [클러스터](#cluster) | 두 클라우드에서 같은 앱 정의 실행, 기반 노드와 탄력 노드 분리 | EKS · Karpenter · GKE · HPA · Pod Identity |
-| [CI/CD](#cicd) | 한 번 빌드해 두 레지스트리로, 배포는 Git 기준 GitOps | GitHub Actions · ECR · Artifact Registry · Argo CD · Kustomize |
-| [Observability](#observability) | 앱 무수정 자동계측, 단일 출구에서 마스킹 | OpenTelemetry · WhaTap · CloudWatch · Cloud Monitoring |
-| [거버넌스](#governance) | 두 감사 기록을 IAM ARN으로 연결, 배포 경로 권한 축소 | CloudTrail · S3 객체 잠금 · EKS audit · Argo CD AppProject · ESO |
-| [비용 관리](#cost) | 멀티클라우드 비용 통합 조회, 구성 항목별 월 운영 비용 산정 | OpsNow |
+| [대상 애플리케이션](#app) | 상태 데이터는 DB 2개에만 존재<br>→ DR 범위를 DB 복제와 앱 재기동으로 한정 | Bank of Anthos · PostgreSQL |
+| [전체 인프라 · DR](#infra) | 전환 : Pilot Light, 승인 후 전환<br>복제 : 비동기 CDC, 페일백 가능한 AWS DMS | Terraform · RDS · Cloud SQL · DMS · HA VPN · Route 53 |
+| [클러스터](#cluster) | 두 클라우드에서 같은 앱 정의 실행<br>기반 노드와 탄력 노드 분리 | EKS · Karpenter · GKE · HPA · Pod Identity |
+| [CI/CD](#cicd) | 한 번 빌드해 두 레지스트리로 배포<br>배포 기준은 Git (GitOps) | GitHub Actions · ECR · Artifact Registry · Argo CD · Kustomize |
+| [Observability](#observability) | 앱 무수정 자동계측<br>단일 출구에서 마스킹 | OpenTelemetry · WhaTap · CloudWatch · Cloud Monitoring |
+| [거버넌스](#governance) | 두 감사 기록을 IAM ARN으로 연결<br>배포 경로 권한 축소 | CloudTrail · S3 객체 잠금 · EKS audit · Argo CD AppProject · ESO |
+| [비용 관리](#cost) | 멀티클라우드 비용 통합 조회<br>구성 항목별 월 운영 비용 산정 | OpsNow |
 
 ## 대상 애플리케이션 {#app}
 
@@ -48,11 +48,11 @@ repos:
 
 | 영역 | 구성 | 역할 |
 |---|---|---|
-| 진입 | 서비스 도메인(Route 53) → Frontend (Python) | 웹 UI, 로그인 · 회원가입 화면, 백엔드 API 호출 |
-| 계정 영역 | Userservice · Contacts (Python) → Accounts DB | 사용자 계정 · 로그인 인증 · JWT 발급, 송금 대상 연락처 |
-| 거래 영역 | Balance Reader · Ledger Writer · Transaction History (Java) → Ledger DB | 잔액 계산, 송금 · 입금 요청 검증과 거래 기록, 거래내역 조회 |
-| 캐시 · 세션 | ElastiCache Valkey | 로그인 세션 중앙 관리(여러 파드가 로그인 상태 공유), 비민감 데이터 캐시(연락처 · 잔액 · 거래내역) |
-| 영구 데이터 | RDS PostgreSQL (Accounts · Ledger) | 사용자 · 연락처 데이터, 모든 거래 원장 — Multi-AZ 자동 장애조치 |
+| 진입 | 서비스 도메인(Route 53) → Frontend (Python) | 웹 UI · 로그인 · 회원가입 화면<br>백엔드 API 호출 |
+| 계정 영역 | Userservice · Contacts (Python) → Accounts DB | 사용자 계정 · 로그인 인증 · JWT 발급<br>송금 대상 연락처 관리 |
+| 거래 영역 | Balance Reader · Ledger Writer · Transaction History (Java) → Ledger DB | 잔액 계산<br>송금 · 입금 요청 검증과 거래 기록<br>거래내역 조회 |
+| 캐시 · 세션 | ElastiCache Valkey | 로그인 세션 중앙 관리 (여러 파드가 로그인 상태 공유)<br>비민감 데이터 캐시 (연락처 · 잔액 · 거래내역) |
+| 영구 데이터 | RDS PostgreSQL (Accounts · Ledger) | Accounts : 사용자 · 연락처 데이터<br>Ledger : 모든 거래 원장<br>Multi-AZ 자동 장애조치 |
 
 **DR 관점의 설계 포인트**
 
@@ -83,14 +83,14 @@ repos:
 
 | 구분 | PRIMARY · AWS 서울 | PILOT LIGHT · GCP 오사카 |
 |---|---|---|
-| 클러스터 | EKS — 서비스 파드 운영, 정상 트래픽 처리 | GKE — 최소 노드 풀만 상시, 앱 replicas 평상시 0 |
-| DB | RDS PostgreSQL 16 (Multi-AZ) — 읽기 · 쓰기, DMS 원본 | Cloud SQL PostgreSQL 16 (단일 영역) — DMS 복제 대상, 앱 쓰기 차단 |
-| 전환 절차 | 감지 · 알림 · 전환 요청(자동) → 담당자 승인 → DMS 중지 · 시퀀스 보정 → GitOps로 GKE 앱 기동 → DNS 전환 | |
+| 클러스터 | EKS<br>서비스 파드 운영 · 정상 트래픽 처리 | GKE<br>최소 노드 풀만 상시 운영<br>앱 replicas 평상시 0 |
+| DB | RDS PostgreSQL 16 (Multi-AZ)<br>읽기 · 쓰기, DMS 원본 | Cloud SQL PostgreSQL 16 (단일 영역)<br>DMS 복제 대상, 앱 쓰기 차단 |
+| 전환 절차 | 감지 · 알림 · 전환 요청 (자동)<br>→ 담당자 승인<br>→ DMS 중지 · 시퀀스 보정<br>→ GitOps로 GKE 앱 기동<br>→ DNS 전환 | |
 
 | 지표 | 목표 · 기준 | 산정 근거 |
 |---|---|---|
-| RTO | 30분 | 장애 탐지 · DR 선언 최대 10분 + 대기 클러스터 구동 최대 15분 + DNS 전환 최대 5분(TTL 60초) |
-| RPO | 장애 시점의 CDC 복제 지연 (수치 미확정) | 비동기 복제의 유실 범위 = 전환 시점까지 미복제 구간. 부하 상태의 평상시 복제 지연 미측정으로 목표 수치 미제시, DMS CDC 지연 지표 · 알람으로 감시 |
+| RTO | 30분 | 장애 탐지 · DR 선언 최대 10분<br>+ 대기 클러스터 구동 최대 15분<br>+ DNS 전환 최대 5분 (TTL 60초) |
+| RPO | 장애 시점의 CDC 복제 지연<br>(수치 미확정) | 비동기 복제의 유실 범위 = 전환 시점까지 미복제 구간<br>부하 상태의 평상시 복제 지연 미측정으로 목표 수치 미제시<br>DMS CDC 지연 지표 · 알람으로 감시 |
 
 ### IaC 구조
 
@@ -98,8 +98,8 @@ repos:
 
 | 구분 | 관리 도구 | 관리 대상 |
 |---|---|---|
-| 인프라 | Terraform | VPC · EKS · RDS · Valkey, EKS 운영 애드온(Karpenter · ALB Controller), IAM · Pod Identity · 보안그룹 |
-| 애플리케이션 | GitOps YAML(Kustomize) | Deployment · Service, Ingress · NetworkPolicy, ConfigMap · Secret · 환경변수, SecretProviderClass · HPA |
+| 인프라 | Terraform | VPC · EKS · RDS · Valkey<br>EKS 운영 애드온 (Karpenter · ALB Controller)<br>IAM · Pod Identity · 보안그룹 |
+| 애플리케이션 | GitOps YAML(Kustomize) | Deployment · Service<br>Ingress · NetworkPolicy<br>ConfigMap · Secret · 환경변수<br>SecretProviderClass · HPA |
 
 - **관리 영역 분리** : 인프라는 Terraform, 애플리케이션은 GitOps 저장소로 나누어 수명주기에 따라 관리, 서비스 변경이 인프라에 미치는 영향 최소화
 - **State 분리** : Core · EKS · RDS · Cache를 영역별 State로 분리해 개별 관리, 동시 작업 시 Lock 충돌 감소
@@ -137,15 +137,15 @@ repos:
 
 | 용도 | 서비스 | 구성 |
 |---|---|---|
-| 인프라 코드 | Terraform | 컴포넌트 루트 — AWS 8(core · eks · rds · cache · ops · db-bootstrap · observability · dms), GCP 4(core · cloudsql · gke · ops), 연결 1(net-link). state는 S3 key 분리 + `use_lockfile` |
-| 사이트 간 네트워크 | AWS VGW · Site-to-Site VPN ↔ GCP HA VPN · Cloud Router | 터널 4개 · BGP 세션 4개, GCP PSA 피어링 커스텀 경로 내보내기 |
-| 주 DB | RDS PostgreSQL 16 | Multi-AZ, 논리 복제 활성화(`rds.logical_replication=1`), 프라이빗 서브넷 |
-| 대기 DB | Cloud SQL PostgreSQL 16 | 사설 IP만 사용, 단일 영역, 복제 대상 · 앱 쓰기 차단 |
-| 복제 | AWS DMS | Full Load + CDC, 태스크 2개(accounts · ledger), DB별 복제 슬롯 2개, 대상 스키마 사전 생성 후 적재, 하트비트 5분 |
-| 복제 감시 | CloudWatch 알람 · DMS 이벤트 구독 | 복제 지연 120초 × 2회 · 60초 × 1회, 복제 슬롯 WAL 적체 1GB |
+| 인프라 코드 | Terraform | 컴포넌트 루트<br>AWS 8 (core · eks · rds · cache · ops · db-bootstrap · observability · dms)<br>GCP 4 (core · cloudsql · gke · ops)<br>연결 1 (net-link)<br>state : S3 key 분리 + `use_lockfile` |
+| 사이트 간 네트워크 | AWS VGW · Site-to-Site VPN ↔ GCP HA VPN · Cloud Router | 터널 4개 · BGP 세션 4개<br>GCP PSA 피어링 커스텀 경로 내보내기 |
+| 주 DB | RDS PostgreSQL 16 | Multi-AZ<br>논리 복제 활성화 (`rds.logical_replication=1`)<br>프라이빗 서브넷 |
+| 대기 DB | Cloud SQL PostgreSQL 16 | 사설 IP만 사용, 단일 영역<br>복제 대상 · 앱 쓰기 차단 |
+| 복제 | AWS DMS | Full Load + CDC<br>태스크 2개 (accounts · ledger), DB별 복제 슬롯 2개<br>대상 스키마 사전 생성 후 적재<br>하트비트 5분 |
+| 복제 감시 | CloudWatch 알람 · DMS 이벤트 구독 | 복제 지연 120초 × 2회 · 60초 × 1회<br>복제 슬롯 WAL 적체 1GB |
 | 장애 공지 수신 | AWS Health · EventBridge · SNS | 서울 · 오리건 두 리전 수신 |
-| 트래픽 전환 | Route 53 · Cloud DNS | 두 제공자에 이중 위임, TTL 60초, 승인 후 수동 전환 |
-| 운영 화면 | CloudWatch 대시보드 | DR DB · DMS · 감사 3종 — 클러스터 장애 시에도 유지되는 화면 |
+| 트래픽 전환 | Route 53 · Cloud DNS | 두 제공자에 이중 위임, TTL 60초<br>승인 후 수동 전환 |
+| 운영 화면 | CloudWatch 대시보드 | DR DB · DMS · 감사 3종<br>클러스터 장애 시에도 유지되는 화면 |
 
 [![DR 절차 — CloudWatch 경보 → EventBridge → Lambda → Slack · PR → 승인 후 GitHub Actions로 GCP 기동](/images/final/dr-procedure.png)](/images/final/dr-procedure.png)
 
@@ -187,9 +187,9 @@ repos:
 
 | 구분 | 한계 | 개선안 |
 |---|---|---|
-| 단일 장애점 | DMS 복제 인스턴스 단일 AZ, Cloud SQL 단일 영역, 서브넷 전체에 걸린 기본 NACL 하나 | DMS · 대기 DB 고가용성, 서브넷 계층별 NACL |
+| 단일 장애점 | DMS 복제 인스턴스 단일 AZ<br>Cloud SQL 단일 영역<br>서브넷 전체에 걸린 기본 NACL 하나 | DMS · 대기 DB 고가용성<br>서브넷 계층별 NACL |
 | DB 접근 범위 | RDS 인바운드를 서브넷 대역으로 허용해 접근 경계 확대 | NACL 또는 보안그룹 참조로 축소 |
-| state 위치 | GCP 인프라의 Terraform state가 AWS S3에 있어, AWS 장애 시 GCP의 Terraform 관리 곤란 | DR 사이트 state를 다른 클라우드에 분리 |
+| state 위치 | GCP 인프라의 Terraform state가 AWS S3에 위치<br>→ AWS 장애 시 GCP의 Terraform 관리 곤란 | DR 사이트 state를 다른 클라우드에 분리 |
 | 코드 불일치 | DMS 콘솔 재구축으로 코드와 실제 구성 불일치 | DMS를 코드로 일원화 |
 
 ## 클러스터 구성 {#cluster}
@@ -198,14 +198,14 @@ repos:
 
 | 용도 | EKS · AWS 서울 (주 사이트) | GKE · GCP 오사카 (대기 사이트) |
 |---|---|---|
-| 제어부 | EKS 1.36, 프라이빗 서브넷, API 엔드포인트 public + private(public은 허용 IP만), 제어부 로그 5종 | GKE 리전 클러스터, 프라이빗 노드, 승인 네트워크로 API 접근 제한, 릴리스 채널 자동 업그레이드 |
-| 기반 노드 | 관리형 노드 그룹 `t3.large` On-Demand 2대 고정, AL2023, 디스크 30GB | 리전 노드 풀 `e2-standard-2`, 3개 영역 분산, 자동 복구 · 자동 업그레이드 |
-| 탄력 노드 | Karpenter 1.14 NodePool — On-Demand `t3.medium` · `t3.large`, 상한 CPU 8 · 메모리 16Gi, 빈 노드 10분 뒤 회수, 한 번에 1대씩 축소 | 노드 풀 자동 확장 — 운영 중 최소 1대에서 최소 6대(영역당 2대) · 최대 9대로 조정 |
-| 앱 스케일링 | HPA 최소 2 · 최대 15 · CPU 70%, metrics-server, podAntiAffinity | 같은 매니페스트, 평상시 앱 replicas 0 |
+| 제어부 | EKS 1.36, 프라이빗 서브넷<br>API 엔드포인트 public + private (public은 허용 IP만)<br>제어부 로그 5종 | GKE 리전 클러스터, 프라이빗 노드<br>승인 네트워크로 API 접근 제한<br>릴리스 채널 자동 업그레이드 |
+| 기반 노드 | 관리형 노드 그룹 `t3.large` On-Demand 2대 고정<br>AL2023, 디스크 30GB | 리전 노드 풀 `e2-standard-2`<br>3개 영역 분산<br>자동 복구 · 자동 업그레이드 |
+| 탄력 노드 | Karpenter 1.14 NodePool<br>On-Demand `t3.medium` · `t3.large`<br>상한 CPU 8 · 메모리 16Gi<br>빈 노드 10분 뒤 회수, 한 번에 1대씩 축소 | 노드 풀 자동 확장<br>운영 중 최소 1대에서 최소 6대(영역당 2대) · 최대 9대로 조정 |
+| 앱 스케일링 | HPA 최소 2 · 최대 15 · CPU 70%<br>metrics-server, podAntiAffinity | 같은 매니페스트<br>평상시 앱 replicas 0 |
 | 파드 네트워크 | VPC CNI — 파드에 VPC IP 할당 | VPC-native 별칭 IP — 파드 · 서비스 보조 대역 |
-| 인그레스 | AWS Load Balancer Controller → ALB (IP 대상, ACM 인증서, HTTPS 리다이렉트) | GKE 내장 인그레스 → Cloud Load Balancing, Google 관리 인증서 |
-| 파드 권한 | EKS Pod Identity (Pod Identity Agent 애드온) | Workload Identity, 노드 전용 서비스 계정(로그 · 지표 쓰기, 이미지 읽기만) |
-| 클러스터 접근 | Access Entry — 관리자 `ClusterAdmin`, 콘솔 사용자 `AdminView`(읽기) | 승인 네트워크 + Google Cloud IAM |
+| 인그레스 | AWS Load Balancer Controller → ALB<br>IP 대상, ACM 인증서, HTTPS 리다이렉트 | GKE 내장 인그레스 → Cloud Load Balancing<br>Google 관리 인증서 |
+| 파드 권한 | EKS Pod Identity (Pod Identity Agent 애드온) | Workload Identity<br>노드 전용 서비스 계정 (로그 · 지표 쓰기, 이미지 읽기만) |
+| 클러스터 접근 | Access Entry<br>관리자 `ClusterAdmin`<br>콘솔 사용자 `AdminView` (읽기) | 승인 네트워크 + Google Cloud IAM |
 | 앱 시크릿 | Secrets Manager → Secrets Store CSI (Secret 생성용 동기화 파드) | Secret Manager → GKE SecretSync (클러스터 기능) |
 | 스토리지 | EBS CSI 드라이버 애드온 | 내장 CSI, `pd-balanced` 디스크 |
 | 트래픽 통제 | NetworkPolicy `default-deny-all` + 서비스별 허용 정책 | 같은 정책 |
@@ -257,9 +257,9 @@ repos:
 
 | 구분 | 내용 |
 |---|---|
-| 삭제 순서 | 인그레스가 생성한 ALB는 Terraform state 밖에 있어, 선삭제하지 않으면 네트워크 루트 삭제가 `DependencyViolation`으로 실패 → ALB 선삭제 후 루트 삭제 |
-| 노드 풀 변경 | 리전 노드 풀은 초기 노드 수가 영역마다 적용되고, 값 변경 시 노드 풀 교체 발생 → 전체 최소 · 최대 대수로만 조절, 초기값 변경은 무시하도록 고정 |
-| 작은 대기 클러스터 | 노드가 적은 대기 클러스터에서 DaemonSet 파드가 CPU 부족으로 Pending 발생 → 상주 파드(관측 에이전트 등)를 포함해 최소 노드 산정 |
+| 삭제 순서 | 인그레스가 생성한 ALB는 Terraform state 밖에 있어, 선삭제하지 않으면 네트워크 루트 삭제가 `DependencyViolation`으로 실패<br>→ ALB 선삭제 후 루트 삭제 |
+| 노드 풀 변경 | 리전 노드 풀은 초기 노드 수가 영역마다 적용되고, 값 변경 시 노드 풀 교체 발생<br>→ 전체 최소 · 최대 대수로만 조절, 초기값 변경은 무시하도록 고정 |
+| 작은 대기 클러스터 | 노드가 적은 대기 클러스터에서 DaemonSet 파드가 CPU 부족으로 Pending 발생<br>→ 상주 파드(관측 에이전트 등)를 포함해 최소 노드 산정 |
 
 ## CI/CD 구성 {#cicd}
 
@@ -273,23 +273,23 @@ repos:
 
 | 단계 | 주체 | 동작 |
 |---|---|---|
-| 1 | GitHub Actions | 변경된 서비스만 골라 테스트 · 빌드 · 취약점 스캔 후 `sha-<커밋>` 태그로 ECR · Artifact Registry에 push |
+| 1 | GitHub Actions | 변경된 서비스만 골라 테스트 · 빌드 · 취약점 스캔<br>`sha-<커밋>` 태그로 ECR · Artifact Registry에 push |
 | 2 | GitHub Actions | gitops 저장소의 오버레이 이미지 태그를 커밋 |
 | 3 | Argo CD (EKS · GKE) | 같은 gitops 저장소를 조회해 두 클러스터에 동기화 |
 
 | 용도 | 서비스 | 구성 |
 |---|---|---|
-| 소스 관리 | GitHub (private) | 저장소 5개, CODEOWNERS · PR 템플릿, 브랜치 승격 정책 검사 |
-| 빌드 · 테스트 | GitHub Actions | PR(dev · release · main 대상)과 dev push에서 실행, 변경 서비스만 감지해 테스트(pytest 등) · 이미지 빌드 · 스모크 테스트 |
-| 이미지 보안 | Trivy | HIGH · CRITICAL 취약점이 있으면 빌드 실패, 서드파티 Action은 커밋 SHA로 고정 |
-| 이미지 저장 | ECR · Artifact Registry | `sha-<커밋>` 불변 태그를 양쪽에 push, 기존 태그는 재빌드 없이 재사용 |
-| 클라우드 인증 | OIDC · Workload Identity Federation | AWS는 OIDC로 역할 위임, GCP는 WIF — 장기 액세스 키 없음 |
+| 소스 관리 | GitHub (private) | 저장소 5개<br>CODEOWNERS · PR 템플릿<br>브랜치 승격 정책 검사 |
+| 빌드 · 테스트 | GitHub Actions | PR (dev · release · main 대상)과 dev push에서 실행<br>변경 서비스만 감지해 테스트(pytest 등) · 이미지 빌드 · 스모크 테스트 |
+| 이미지 보안 | Trivy | HIGH · CRITICAL 취약점이 있으면 빌드 실패<br>서드파티 Action은 커밋 SHA로 고정 |
+| 이미지 저장 | ECR · Artifact Registry | `sha-<커밋>` 불변 태그를 양쪽에 push<br>기존 태그는 재빌드 없이 재사용 |
+| 클라우드 인증 | OIDC · Workload Identity Federation | AWS : OIDC로 역할 위임<br>GCP : Workload Identity Federation<br>장기 액세스 키 없음 |
 | 배포 기준 갱신 | GitHub Actions 봇 | gitops 저장소의 `overlays/{eks,gke}` 이미지 태그를 커밋 |
-| 매니페스트 | Kustomize · Helm | 앱 base + 오버레이, 관측 플랫폼은 Helm 차트 버전 고정 |
-| 매니페스트 검증 | GitHub Actions | gitops PR마다 YAML 파싱, 오버레이별 kustomize 렌더링, 이미지 태그 정책 검사 |
-| 배포 | Argo CD (클러스터마다 1개) | App-of-Apps(`root-application-eks` · `gke`), `dev` 브랜치 추적, `automated` · `prune` · `selfHeal`, 실패 시 재시도 5회 |
-| 배포 순서 · 권한 | Argo CD sync-wave · AppProject | 플랫폼 → 앱 순서로 배포, 앱 AppProject 권한 축소(→ [거버넌스](#governance)) |
-| 인프라 적용 | GitHub Actions (수동 실행) | Terraform plan → apply, OIDC · WIF 인증 |
+| 매니페스트 | Kustomize · Helm | 앱 : base + 오버레이 (Kustomize)<br>관측 플랫폼 : Helm 차트 버전 고정 |
+| 매니페스트 검증 | GitHub Actions | gitops PR마다 YAML 파싱<br>오버레이별 kustomize 렌더링<br>이미지 태그 정책 검사 |
+| 배포 | Argo CD (클러스터마다 1개) | App-of-Apps (`root-application-eks` · `gke`)<br>`dev` 브랜치 추적<br>`automated` · `prune` · `selfHeal`<br>실패 시 재시도 5회 |
+| 배포 순서 · 권한 | Argo CD sync-wave · AppProject | 플랫폼 → 앱 순서로 배포<br>앱 AppProject 권한 축소 (→ [거버넌스](#governance)) |
+| 인프라 적용 | GitHub Actions (수동 실행) | Terraform plan → apply<br>OIDC · WIF 인증 |
 
 **② Push 배포 (아웃바운드 제한 PoC)**
 
@@ -303,10 +303,10 @@ repos:
 
 | 단계 | 주체 | 동작 |
 |---|---|---|
-| 1 | GitHub Actions | OIDC로 AWS 권한을 받아 매니페스트 렌더링, 자체 ECR 외 이미지가 있으면 중단 |
-| 2 | GitHub Actions | Helm 차트로 묶어 ECR에 push(OCI), 배포 메시지(커밋 · 차트 버전 · digest)를 SQS로 전송 |
+| 1 | GitHub Actions | OIDC로 AWS 권한을 받아 매니페스트 렌더링<br>자체 ECR 외 이미지가 있으면 중단 |
+| 2 | GitHub Actions | Helm 차트로 묶어 ECR에 push (OCI)<br>배포 메시지(커밋 · 차트 버전 · digest)를 SQS로 전송 |
 | 3 | Argo Events (EKS) | VPC 엔드포인트로 SQS 메시지를 받아 Argo Workflows 실행 |
-| 4 | Argo Workflows (EKS) | ECR의 차트 digest와 메시지 일치 검증 → 차트 pull → `helm upgrade --atomic` 배포, 실패 시 자동 롤백, 동시 배포는 잠금으로 차단 |
+| 4 | Argo Workflows (EKS) | ECR의 차트 digest와 메시지 일치 검증<br>→ 차트 pull → `helm upgrade --atomic` 배포<br>실패 시 자동 롤백, 동시 배포는 잠금으로 차단 |
 
 ### 설계 포인트
 
@@ -364,16 +364,16 @@ repos:
 
 | 용도 | 서비스 | 구성 |
 |---|---|---|
-| 계측 | OpenTelemetry Operator | Instrumentation 리소스 + 파드 어노테이션(`inject-java` · `inject-python`). **앱 코드 수정 · 이미지 재빌드 없이** 6종 계측 |
-| 노드 · 컨테이너 수집 | `otel-agent` (DaemonSet) | 노드마다 1개 — 노드 자원 지표 · 컨테이너 로그 |
-| 클러스터 상태 수집 | `otel-cluster` (Deployment 1개) | 클러스터 상태 지표 · 경고 이벤트, 1개만 두어 중복 수집 방지 |
-| 처리 · 출구 | `otel-gateway` (Deployment 2개) | 유일한 출구. 메모리 제한(과부하 시 먼저 거절) → 쿠버네티스 속성 부착 → **마스킹** → 배치 |
-| APM · 쿠버네티스 화면 | WhaTap | gateway 옆 `whatap-otel` 사이드카로 수신(베타 기능이라 지표 · 로그 수신 명시적 활성화), 쿠버네티스 화면은 WhaTap 오퍼레이터 에이전트 병행 |
+| 계측 | OpenTelemetry Operator | Instrumentation 리소스 + 파드 어노테이션 (`inject-java` · `inject-python`)<br>**앱 코드 수정 · 이미지 재빌드 없이** 6종 계측 |
+| 노드 · 컨테이너 수집 | `otel-agent` (DaemonSet) | 노드마다 1개<br>노드 자원 지표 · 컨테이너 로그 |
+| 클러스터 상태 수집 | `otel-cluster` (Deployment 1개) | 클러스터 상태 지표 · 경고 이벤트<br>1개만 두어 중복 수집 방지 |
+| 처리 · 출구 | `otel-gateway` (Deployment 2개) | 클러스터의 유일한 출구<br>메모리 제한(과부하 시 먼저 거절) → 쿠버네티스 속성 부착 → **마스킹** → 배치 |
+| APM · 쿠버네티스 화면 | WhaTap | gateway 옆 `whatap-otel` 사이드카로 수신 (베타 기능이라 지표 · 로그 수신 명시적 활성화)<br>쿠버네티스 화면은 WhaTap 오퍼레이터 에이전트 병행 |
 | 원본 보관 | S3 | 마스킹을 거친 트레이스 · 로그를 자체 계정에도 보관 |
-| AWS 관리형 지표 | CloudWatch | ALB · RDS · Valkey · DMS · VPN, DR 대시보드 |
-| GCP 관리형 지표 | Cloud Monitoring | Cloud SQL · VPN 터널 · 로드밸런서 인프라 대시보드 |
+| AWS 관리형 지표 | CloudWatch | ALB · RDS · Valkey · DMS · VPN<br>DR 대시보드 |
+| GCP 관리형 지표 | Cloud Monitoring | Cloud SQL · VPN 터널 · 로드밸런서<br>인프라 대시보드 |
 | 배포 순서 | Argo CD sync-wave | 권한 경계 → 시크릿 동기화 → 인증서 → OTel 오퍼레이터 → WhaTap 오퍼레이터 → 앱 |
-| 통신 허용 | NetworkPolicy | 수집기로 나가는 OTLP 4317 · 4318과 `monitoring` 네임스페이스의 스크레이프만 허용 |
+| 통신 허용 | NetworkPolicy | 수집기로 나가는 OTLP 4317 · 4318 허용<br>`monitoring` 네임스페이스의 스크레이프 허용 |
 
 ### 설계 포인트
 
@@ -429,9 +429,9 @@ repos:
 
 | 구분 | 원인 | 조치 |
 |---|---|---|
-| 차트 스키마 | OTel 오퍼레이터 차트 values가 스키마 검증 대상이라, 없는 키 하나로 렌더링 실패 | 지원되는 키로 교체 |
-| 차트 버전 | WhaTap Helm 저장소 주소 404, 구버전 차트의 CRD 미지원 필드 무시 | 저장소 주소 수정, 차트 버전 고정 |
-| 권한 경계 | WhaTap 에이전트 리소스가 클러스터 범위라 AppProject 허용 목록에서 차단, 하나가 막혀 15개 리소스 전체 미적용 | AppProject 클러스터 리소스 허용 목록에 명시 |
+| 차트 스키마 | OTel 오퍼레이터 차트 values가 스키마 검증 대상<br>→ 없는 키 하나로 렌더링 실패 | 지원되는 키로 교체 |
+| 차트 버전 | WhaTap Helm 저장소 주소 404<br>구버전 차트의 CRD 미지원 필드 무시 | 저장소 주소 수정<br>차트 버전 고정 |
+| 권한 경계 | WhaTap 에이전트 리소스가 클러스터 범위라 AppProject 허용 목록에서 차단<br>→ 하나가 막혀 15개 리소스 전체 미적용 | AppProject 클러스터 리소스 허용 목록에 명시 |
 
 ## 거버넌스 구성 {#governance}
 
@@ -443,13 +443,13 @@ repos:
 
 | 용도 | 서비스 | 구성 |
 |---|---|---|
-| AWS API 기록 | CloudTrail | 멀티 리전 · 글로벌 서비스 이벤트 포함, 로그 파일 무결성 검증. 이벤트 선택기 ① 관리 이벤트 전체 ② 감사 버킷 자체의 객체 접근 전부 ③ 텔레메트리 보관 버킷의 삭제만 |
-| 기록 보관 | S3 객체 잠금 · KMS | KMS 암호화, 객체 잠금(Governance) 1일, 90일 뒤 Glacier, 365일 뒤 삭제 |
-| 클러스터 API 기록 | EKS 제어부 로그 → CloudWatch Logs | audit · authenticator 등 5종, 보존 30일. Secret · ConfigMap은 본문 없이, HPA · Pod · Role은 변경 본문까지 기록 |
-| 조회 | CloudWatch Logs Insights | 저장 질의 7개 — 클러스터 변경 행위자, 권한 거부, IAM ↔ 쿠버네티스 사용자 매핑, 송금 앱 변경 이력 등 |
-| 감사 화면 | CloudWatch 대시보드 | EKS 감사 대시보드 — 변경 행위자, RBAC 거부, IAM 인증 주체별 활동량 |
-| 배포 경로 권한 | Argo CD AppProject | 관측 Application을 별도 AppProject로 분리, 앱 프로젝트의 저장소 5 → 1, 배포 대상 7 → 1, 클러스터 리소스 8종 → 1종으로 축소 |
-| 시크릿 | Secrets Manager · ESO · Pod Identity | ESO가 액세스 키 없이 Pod Identity로 조회, IAM은 관측 경로만 허용, 사용 가능한 네임스페이스는 2곳으로 제한 |
+| AWS API 기록 | CloudTrail | 멀티 리전 · 글로벌 서비스 이벤트 포함<br>로그 파일 무결성 검증<br>이벤트 선택기<br>① 관리 이벤트 전체<br>② 감사 버킷 자체의 객체 접근 전부<br>③ 텔레메트리 보관 버킷의 삭제만 |
+| 기록 보관 | S3 객체 잠금 · KMS | KMS 암호화<br>객체 잠금(Governance) 1일<br>90일 뒤 Glacier, 365일 뒤 삭제 |
+| 클러스터 API 기록 | EKS 제어부 로그 → CloudWatch Logs | audit · authenticator 등 5종, 보존 30일<br>Secret · ConfigMap : 본문 없이 기록<br>HPA · Pod · Role : 변경 본문까지 기록 |
+| 조회 | CloudWatch Logs Insights | 저장 질의 7개<br>클러스터 변경 행위자, 권한 거부, IAM ↔ 쿠버네티스 사용자 매핑, 송금 앱 변경 이력 등 |
+| 감사 화면 | CloudWatch 대시보드 | EKS 감사 대시보드<br>변경 행위자, RBAC 거부, IAM 인증 주체별 활동량 |
+| 배포 경로 권한 | Argo CD AppProject | 관측 Application을 별도 AppProject로 분리<br>앱 프로젝트 범위 축소 : 저장소 5 → 1 · 배포 대상 7 → 1 · 클러스터 리소스 8종 → 1종 |
+| 시크릿 | Secrets Manager · ESO · Pod Identity | ESO가 액세스 키 없이 Pod Identity로 조회<br>IAM은 관측 경로만 허용<br>사용 가능한 네임스페이스는 2곳으로 제한 |
 
 ### 설계 포인트
 
@@ -495,8 +495,8 @@ repos:
 | 구분 | 내용 |
 |---|---|
 | 통합 조회 | OpsNow 멀티클라우드 대시보드로 AWS · GCP 비용과 자산 통합 관리 |
-| 실사용 비용 (2026.09) | 멀티클라우드 합계 **$857.21** — AWS $651.74(76%) · GCP $205.47(24%) |
-| 운영 비용 산정 | DB 신규 적재 100GB/월 · 평균 20 TPS · 피크 200 TPS · On-Demand · NAT 없는 폐쇄망 기준, AWS 월 **$988~1,299** |
+| 실사용 비용 (2026.09) | 멀티클라우드 합계 **$857.21**<br>AWS $651.74 (76%) · GCP $205.47 (24%) |
+| 운영 비용 산정 | AWS 월 **$988~1,299**<br>기준 : DB 신규 적재 100GB/월, 평균 20 TPS · 피크 200 TPS, On-Demand, NAT 없는 폐쇄망 |
 
 [![OpsNow 카테고리별 통합 비용 분석 — Virtual Machine · Network · Database · Storage · Others, AWS · GCP 구분](/images/final/cost-category.png)](/images/final/cost-category.png)
 
@@ -516,10 +516,10 @@ repos:
 
 | 구분 | 내용 |
 |---|---|
-| 구현 | AWS · GCP 양 사이트, EKS · GKE 클러스터, GitOps CI/CD, HA VPN, DMS CDC, OpenTelemetry 관측, 수집기 마스킹, 복제 · 장애 알림, 감사 체인 |
-| 시연에서 확인 | 실제 데이터의 GCP 복제, 장애 주입 후 GCP에서 쓰기 처리 |
-| 측정 | 슬롯 적체 최대 9GB → 0.06GB, 마스킹 재현 로그 잔여 민감값 0개, RTO 상한 약 85~90분 |
-| 미검증 | RTO 목표 달성, RPO 수치(부하 상태의 평상시 CDC 복제 지연 미측정), 페일백 완료 |
+| 구현 | 인프라 · DR : AWS · GCP 양 사이트, HA VPN, DMS CDC<br>클러스터 · 배포 : EKS · GKE, GitOps CI/CD<br>관측 : OpenTelemetry, 수집기 마스킹, 복제 · 장애 알림<br>거버넌스 : 감사 체인 |
+| 시연에서 확인 | 실제 데이터의 GCP 복제<br>장애 주입 후 GCP에서 쓰기 처리 |
+| 측정 | 복제 슬롯 적체 최대 9GB → 0.06GB<br>마스킹 재현 로그 잔여 민감값 0개<br>RTO 상한 약 85~90분 |
+| 미검증 | RTO 목표 달성<br>RPO 수치 (부하 상태의 평상시 CDC 복제 지연 미측정)<br>페일백 완료 |
 
 > 교육 과정 시연 환경 — 실제 사용자 트래픽 없음
 

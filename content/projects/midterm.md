@@ -17,14 +17,14 @@ repos:
 | 항목 | 내용 |
 |---|---|
 | 무엇을 | 동물병원 관리 웹앱(Spring PetClinic)을 운영하기 위한 AWS 3-Tier 인프라 |
-| 목표 | 과제 필수 요소(Apache · Tomcat · RDS MySQL · mod_proxy)를 구축하고, AWS Well-Architected 6 Pillars 기준으로 설계 결정을 점검 |
-| 담당 역할 | **네트워크 · 보안** 설계 · 구축 (팀 파트 : 네트워크/보안 · WEB · WAS · DB · 모니터링) |
-| 구축 결과 | VPC 1 · 서브넷 16 (2 AZ) · 커스텀 NACL 8 · **NAT Gateway 0** · VPC 엔드포인트 7 · WAF 규칙 6 |
+| 목표 | 과제 필수 요소(Apache · Tomcat · RDS MySQL · mod_proxy) 구축<br>AWS Well-Architected 6 Pillars 기준 설계 결정 점검 |
+| 담당 역할 | **네트워크 · 보안** 설계 · 구축<br>(팀 파트 : 네트워크/보안 · WEB · WAS · DB · 모니터링) |
+| 구축 결과 | VPC 1 · 서브넷 16 (2 AZ)<br>커스텀 NACL 8 · **NAT Gateway 0**<br>VPC 엔드포인트 7 · WAF 규칙 6 |
 
 | 구성 | 핵심 설계 | 주요 서비스 |
 |---|---|---|
-| [네트워크](#network) | 티어 예약형 대역, NAT 없는 사설 네트워크, 로드밸런서 망 분리 | VPC · 서브넷 · 라우팅 테이블 · NACL · VPC 엔드포인트 |
-| [보안](#security) | 보안그룹 참조 체인, Bastion 없는 접속, WAF 규칙 선별, 보안 관측 | 보안그룹 · SSM · IAM · AWS WAF · GuardDuty · CloudTrail · Flow Logs |
+| [네트워크](#network) | 티어 예약형 대역<br>NAT 없는 사설 네트워크<br>로드밸런서 망 분리 | VPC · 서브넷 · 라우팅 테이블 · NACL · VPC 엔드포인트 |
+| [보안](#security) | 보안그룹 참조 체인<br>Bastion 없는 접속<br>WAF 규칙 선별<br>보안 관측 | 보안그룹 · SSM · IAM · AWS WAF · GuardDuty · CloudTrail · Flow Logs |
 
 ## 전체 구조
 
@@ -57,14 +57,14 @@ flowchart TB
 | 용도 | 서비스 | 구성 |
 |---|---|---|
 | 네트워크 경계 | VPC | `10.0.0.0/16` 1개, 2 AZ(2a · 2c) |
-| 계층 배치 | 서브넷 | 8개 티어(PUBLIC · ELB-PUB · ELB-PRIV · WEB · WAS · REDIS · DB · VPC-ENDPOINT) × 2 AZ = 16개, AZ 슬롯 규칙(2a +0, 2c +2)으로 AZ 추가 시 대역 중복 방지 |
-| 인터넷 진입 | Internet Gateway · PUBLIC-RT | IGW 1개, `0.0.0.0/0 → IGW`는 PUBLIC · ELB-PUB 티어에만 |
-| 내부 경로 | PRIVATE-RT | 목적지는 `10.0.0.0/16 → local`과 S3 프리픽스 리스트 → 게이트웨이 엔드포인트 두 가지뿐, **NAT Gateway 0개** |
-| 서브넷 경계 통제 | NACL | 티어 예약 대역 단위 커스텀 NACL 8개, Stateless라 응답 포트까지 명시 |
-| AWS 서비스 사설 접속 | VPC 엔드포인트 (Interface) | ssm · ssmmessages · ec2messages · monitoring · logs · secretsmanager 6종, VPC-ENDPOINT 티어에 두고 Private DNS 활성화 |
-| AWS 서비스 사설 접속 | VPC 엔드포인트 (Gateway) | S3 1종, PRIVATE-RT에 경로 추가 |
-| DB · 캐시 · LB 연동 | RDS · ElastiCache 서브넷 그룹, ALB | DB · REDIS 티어 서브넷으로 서브넷 그룹 구성, 두 ALB는 ELB-PUB · ELB-PRIV에 배치 |
-| 검증 | AWS CLI | 구축 후 VPC · 서브넷 · NACL · 라우팅 · 엔드포인트를 조회해 설계 문서와 대조 — 모두 일치 |
+| 계층 배치 | 서브넷 | 8개 티어 (PUBLIC · ELB-PUB · ELB-PRIV · WEB · WAS · REDIS · DB · VPC-ENDPOINT) × 2 AZ = 16개<br>AZ 슬롯 규칙(2a +0, 2c +2)으로 AZ 추가 시 대역 중복 방지 |
+| 인터넷 진입 | Internet Gateway · PUBLIC-RT | IGW 1개<br>`0.0.0.0/0 → IGW`는 PUBLIC · ELB-PUB 티어에만 |
+| 내부 경로 | PRIVATE-RT | `10.0.0.0/16 → local`<br>S3 프리픽스 리스트 → 게이트웨이 엔드포인트<br>두 경로 외 없음 — **NAT Gateway 0개** |
+| 서브넷 경계 통제 | NACL | 티어 예약 대역 단위 커스텀 NACL 8개<br>Stateless라 응답 포트까지 명시 |
+| AWS 서비스 사설 접속 | VPC 엔드포인트 (Interface) | ssm · ssmmessages · ec2messages · monitoring · logs · secretsmanager 6종<br>VPC-ENDPOINT 티어에 두고 Private DNS 활성화 |
+| AWS 서비스 사설 접속 | VPC 엔드포인트 (Gateway) | S3 1종<br>PRIVATE-RT에 경로 추가 |
+| DB · 캐시 · LB 연동 | RDS · ElastiCache 서브넷 그룹, ALB | DB · REDIS 티어 서브넷으로 서브넷 그룹 구성<br>두 ALB는 ELB-PUB · ELB-PRIV에 배치 |
+| 검증 | AWS CLI | 구축 후 VPC · 서브넷 · NACL · 라우팅 · 엔드포인트를 조회해 설계 문서와 대조<br>→ 모두 일치 |
 
 [![VPC 엔드포인트 — Systems Manager · CloudWatch · Secrets Manager는 PrivateLink, S3는 Gateway](/images/midterm/vpc-endpoints.png)](/images/midterm/vpc-endpoints.png)
 
@@ -99,7 +99,7 @@ flowchart TB
 |---|---|
 | ssm · ssmmessages · ec2messages | 서버 접속(Session Manager)과 명령 전달 불가 |
 | logs · monitoring | 서비스는 동작하나 로그 · 지표 · 알람 중단 |
-| secretsmanager | WAS 기동 시 DB 접속정보 조회 실패로 Tomcat 미기동, 서비스 전체 장애 |
+| secretsmanager | WAS 기동 시 DB 접속정보 조회 실패로 Tomcat 미기동<br>→ 서비스 전체 장애 |
 | s3 (Gateway) | Amazon Linux 패키지 설치와 S3 업로드 불가 |
 
 > **트레이드오프** : VPC 엔드포인트 비용이 프로젝트 비용의 약 38%(13일 기준) 차지. 외부 패키지 저장소 사용 불가로 WEB 서버 Apache 소스 빌드
@@ -115,9 +115,9 @@ flowchart TB
 | 보안그룹 | 인바운드 | 아웃바운드 |
 |---|---|---|
 | ELB-Pub | 0.0.0.0/0 :80, :443 | → WEB :80 |
-| WEB | ← ELB-Pub :80 | → ELB-Priv :8080, VPCE :443 |
+| WEB | ← ELB-Pub :80 | → ELB-Priv :8080<br>→ VPCE :443 |
 | ELB-Priv | ← WEB :8080 | → WAS :8080 |
-| WAS | ← ELB-Priv :8080 | → DB :3309, Redis :6379, VPCE :443 |
+| WAS | ← ELB-Priv :8080 | → DB :3309<br>→ Redis :6379<br>→ VPCE :443 |
 | DB · Redis · VPCE | 앞 계층 보안그룹만 | 기본값 (말단) |
 
 **요청 검사 — AWS WAF Web ACL (사용 WCU 1,305)**
@@ -129,19 +129,19 @@ flowchart TB
 | 2 | SQL Injection | Block | SQL 인젝션 |
 | 3 | Known Bad Inputs | Block | Log4Shell 등 알려진 익스플로잇 |
 | 4 | Linux | Block | LFI · 경로 탐색 |
-| 5 | Rate 제한 | Block | IP당 5분 1,000건 초과 차단, 부하테스트 서버 IP는 예외 |
+| 5 | Rate 제한 | Block | IP당 5분 1,000건 초과 차단<br>부하테스트 서버 IP는 예외 |
 
 **접속 · 권한 · 관측**
 
 | 용도 | 서비스 | 구성 |
 |---|---|---|
-| 운영 접속 | SSM Session Manager | 엔드포인트 3종 경유, 관리용 인바운드 포트 0개, 세션 로그 기록. DB 담당은 SSM 포트 포워딩으로 프라이빗 RDS에 접속 |
+| 운영 접속 | SSM Session Manager | 엔드포인트 3종 경유, 관리용 인바운드 포트 0개<br>세션 로그 기록<br>DB 담당은 SSM 포트 포워딩으로 프라이빗 RDS에 접속 |
 | 비밀값 | Secrets Manager | WAS가 기동할 때 DB 접속정보를 엔드포인트로 조회 |
-| 계정 권한 | IAM | 파트별 IAM 그룹, MFA 강제 정책(`Deny + NotAction`), Tier 태그 기반 접속 정책 설계 |
+| 계정 권한 | IAM | 파트별 IAM 그룹<br>MFA 강제 정책 (`Deny + NotAction`)<br>Tier 태그 기반 접속 정책 설계 |
 | 위협 탐지 | GuardDuty | 활성화 — 위협 탐지 결과 |
-| API 감사 | CloudTrail | 멀티리전 + 로그 파일 무결성 검증, CloudWatch Logs와 S3에 동시 전송 |
+| API 감사 | CloudTrail | 멀티리전 + 로그 파일 무결성 검증<br>CloudWatch Logs와 S3에 동시 전송 |
 | 네트워크 기록 | VPC Flow Logs | REJECT 트래픽만 CloudWatch Logs로 |
-| 요청 기록 | WAF 로그 · ALB 접근 로그 | WAF → CloudWatch Logs(`aws-waf-logs-`), ALB 접근 로그 → S3 |
+| 요청 기록 | WAF 로그 · ALB 접근 로그 | WAF → CloudWatch Logs (`aws-waf-logs-`)<br>ALB 접근 로그 → S3 |
 | 알림 | CloudWatch Logs · SNS | CloudWatch Logs → SNS → Slack |
 
 [![보안 관측 — WAF · VPC Flow Logs · CloudTrail → CloudWatch Logs → SNS → Slack, CloudTrail · ALB → S3](/images/midterm/security-observability.png)](/images/midterm/security-observability.png)
@@ -193,7 +193,7 @@ flowchart TB
 | 그 밖의 사례 | 원인 | 조치 |
 |---|---|---|
 | MFA 강제 정책 때문에 팀원 로그인 불가 | `Deny + NotAction` 목록에 `iam:ChangePassword` 누락 | NotAction 목록에 추가 |
-| S3 Gateway 엔드포인트 경유 시 NACL에서 차단 | 게이트웨이를 지나도 목적지는 S3 공인 IP, NACL은 프리픽스 리스트 참조 불가 | NACL 아웃바운드에 S3 대상 443 허용 |
+| S3 Gateway 엔드포인트 경유 시 NACL에서 차단 | 게이트웨이를 지나도 목적지는 S3 공인 IP<br>NACL은 프리픽스 리스트 참조 불가 | NACL 아웃바운드에 S3 대상 443 허용 |
 | Flow Logs가 켜져 있는데 로그 0바이트 | IAM 역할 신뢰 정책의 Principal 오류(`ec2` → `vpc-flow-logs`) | 신뢰 정책 수정 |
 
 상세 내용 : [설계 문서 저장소의 트러블슈팅](https://github.com/swoobuntu/aws-3tier-network-security/blob/main/docs/03-troubleshooting.md)

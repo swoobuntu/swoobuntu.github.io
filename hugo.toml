@@ -11,7 +11,7 @@ enableRobotsTXT = true
   ogImage = "images/og-2026112601.png"
 
 [markup.goldmark.renderer]
-  unsafe = false
+  unsafe = true
 
 [markup.highlight]
   noClasses = false
