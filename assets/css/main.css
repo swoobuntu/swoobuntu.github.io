@@ -211,11 +211,23 @@ img { max-width: 100%; height: auto; }
 .career-card .bullets { color: var(--text-2); font-size: .95rem; }
 .achv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
 .achv { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--bg-alt); }
-.achv-title { margin: 0 0 4px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.achv-title { margin: 0 0 4px; font-weight: 700; display: flex; align-items: flex-start; gap: 8px; }
 .achv-no {
   display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none;
   background: var(--accent); color: #fff; font-size: .75rem; font-weight: 800;
 }
+
+.career-summary { margin: -12px 0 22px; }
+.career-summary p { margin: 0 0 4px; }
+.career-company { font-weight: 800; font-size: 1.1rem; }
+.career-company .muted { font-weight: 500; font-size: .92rem; margin-left: 6px; }
+.achv-when { color: var(--muted); font-weight: 500; font-size: .82rem; margin-left: 4px; }
+.achv-rows { margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.achv-row { display: grid; grid-template-columns: 36px 1fr; gap: 8px; font-size: .92rem; }
+.achv-row dt { font-weight: 700; color: var(--accent-text); }
+.achv-row dt.k-결과 { color: #047857; }
+@media (prefers-color-scheme: dark) { .achv-row dt.k-결과 { color: #6ee7b7; } }
+.achv-row dd { margin: 0; color: var(--text-2); }
 
 /* ── 자격증 ─────────────────────────────────────────────── */
 .cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; }

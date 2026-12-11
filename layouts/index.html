@@ -71,13 +71,18 @@
 
 <section id="career" class="section">
   <div class="wrap">
+    {{- $c := hugo.Data.career -}}
     <h2 class="section-title reveal">경력 기술</h2>
+    <div class="career-summary reveal">
+      <p class="career-company">{{ $c.summary.company }} <span class="muted">{{ $c.summary.period }}</span></p>
+      <p class="muted">{{ $c.summary.lead }}</p>
+    </div>
     <div class="career-list">
-      {{ range hugo.Data.career }}
+      {{ range $c.roles }}
       <article class="career-card lift reveal">
         <header class="career-head">
           <div>
-            <p class="cert-issuer">{{ .company }} · {{ .team }}</p>
+            <p class="cert-issuer">{{ $c.summary.company }} · {{ .team }}</p>
             <h3>{{ .role }}</h3>
           </div>
           <span class="program-badge">{{ .period }}</span>
@@ -88,8 +93,10 @@
         <div class="achv-grid">
           {{ range $i, $a := .achievements }}
           <div class="achv">
-            <p class="achv-title"><span class="achv-no">{{ add $i 1 }}</span>{{ $a.title }}</p>
-            <ul class="bullets">{{ range $a.items }}<li>{{ . }}</li>{{ end }}</ul>
+            <p class="achv-title"><span class="achv-no">{{ add $i 1 }}</span><span>{{ $a.title }}{{ with $a.when }} <span class="achv-when">{{ . }}</span>{{ end }}</span></p>
+            <dl class="achv-rows">
+              {{ range $a.rows }}<div class="achv-row"><dt class="k-{{ .k }}">{{ .k }}</dt><dd>{{ .v }}</dd></div>{{ end }}
+            </dl>
           </div>
           {{ end }}
         </div>
