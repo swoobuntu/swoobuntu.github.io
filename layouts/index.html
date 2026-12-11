@@ -84,7 +84,7 @@
         <ul class="skill-list">
           {{ range .items }}
           <li>
-            {{ with .icon }}<img src="{{ $icons }}{{ . }}" alt="" width="22" height="22" loading="lazy">{{ else }}<span class="icon-fallback" aria-hidden="true"></span>{{ end }}
+            {{ with .icon }}<img src="{{ if hasPrefix . "http" }}{{ . }}{{ else }}{{ $icons }}{{ . }}{{ end }}" alt="" width="22" height="22" loading="lazy">{{ else }}<span class="icon-fallback" aria-hidden="true"></span>{{ end }}
             {{ .name }}
           </li>
           {{ end }}
@@ -101,10 +101,14 @@
     <div class="cert-grid">
       {{ range hugo.Data.certifications }}
       <div class="cert-card lift reveal">
+        {{ if .badge }}
+        <img class="cert-badge" src="{{ .badge }}" alt="{{ .name }} 배지" width="96" height="96" loading="lazy">
+        {{ else }}
         <div class="cert-logo">
           {{ with .icon }}<img src="{{ $icons }}{{ . }}" alt="" width="40" height="40" loading="lazy">
           {{ else }}<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm-6.82 9.4v4.1L12 20l6.82-3.5v-4.1L12 16l-6.82-3.6z"/></svg>{{ end }}
         </div>
+        {{ end }}
         <p class="cert-issuer">{{ .issuer }}</p>
         <h3>{{ .name }}</h3>
         <p class="muted small">

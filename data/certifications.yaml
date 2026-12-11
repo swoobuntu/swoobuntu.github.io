@@ -1,19 +1,28 @@
+- name: "Datadog Certified: Datadog Fundamentals"
+  issuer: Datadog
+  badge: https://images.credly.com/size/340x340/images/77d92dec-5c60-447b-8326-c592812f2483/blob
+  issued: "2026.12"
+  expires: "2029.12"
+  url: https://www.credly.com/badges/fce90cca-6cf8-49c6-96c3-5f732fa7c0ec
 - name: AWS Certified DevOps Engineer – Professional
   issuer: Amazon Web Services
   icon: amazonwebservices/amazonwebservices-original-wordmark.svg
+  badge: https://images.credly.com/size/340x340/images/bd31ef42-d460-493e-8503-39592aaf0458/image.png
   issued: "2026.11"
   expires: "2029.11"
-  url: https://www.credly.com/users/username.3c5d6123
+  url: https://www.credly.com/badges/120c2a47-2d94-4679-a576-d54d86d1b2cd
 - name: AWS Certified Solutions Architect – Associate
   issuer: Amazon Web Services
   icon: amazonwebservices/amazonwebservices-original-wordmark.svg
+  badge: https://images.credly.com/size/340x340/images/0e284c3f-5164-4b21-8660-0d84737941bc/image.png
   issued: "2026.04"
   expires: "2029.04"
-  url: https://www.credly.com/users/username.3c5d6123
+  url: https://www.credly.com/badges/63ecb26c-2747-4661-b4b4-fca6ca778106
 - name: "Microsoft Certified: Azure Fundamentals"
   issuer: Microsoft
   icon: azure/azure-original.svg
+  badge: https://images.credly.com/size/340x340/images/02faaa2c-3967-467a-b015-c0747b880faf/blob
   issued: "2026.10"
-  url: https://www.credly.com/users/username.3c5d6123
+  url: https://www.credly.com/badges/6e5af77e-7f94-465d-bb8c-31acf4396fa1
 - name: K-Digital Training 멀티클라우드 엔지니어 부트캠프 4기
   issuer: 베스핀글로벌

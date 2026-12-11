@@ -1,4 +1,7 @@
 # 최신 항목이 위로. kind: work | training | cert | edu | other
+- date: "2026.12"
+  kind: cert
+  title: "Datadog Certified: Datadog Fundamentals 취득"
 - date: "2026.11"
   kind: cert
   title: AWS Certified DevOps Engineer – Professional 취득

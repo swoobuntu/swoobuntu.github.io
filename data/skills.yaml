@@ -1,9 +1,9 @@
-# icon: devicon 경로 (https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/ 기준). 없으면 글자만 표시
+# icon: devicon 경로 (https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/ 기준) 또는 https로 시작하는 전체 URL. 없으면 기본 표시
 - category: Cloud
   items:
     - { name: AWS, icon: amazonwebservices/amazonwebservices-original-wordmark.svg }
     - { name: GCP, icon: googlecloud/googlecloud-original.svg }
-    - { name: NCP }
+    - { name: NCP, icon: "https://cdn.simpleicons.org/naver/03C75A" }
     - { name: Azure, icon: azure/azure-original.svg }
 - category: IaC
   items:
@@ -26,10 +26,10 @@
 - category: Observability · Security
   items:
     - { name: OpenTelemetry, icon: opentelemetry/opentelemetry-original.svg }
-    - { name: CloudWatch }
-    - { name: CloudTrail }
-    - { name: AWS WAF }
-    - { name: GuardDuty }
+    - { name: CloudWatch, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AmazonCloudWatch.svg" }
+    - { name: CloudTrail, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AWSCloudTrail.svg" }
+    - { name: AWS WAF, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AWSWAF.svg" }
+    - { name: GuardDuty, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AmazonGuardDuty.svg" }
 - category: OS
   items:
     - { name: Linux, icon: linux/linux-original.svg }
