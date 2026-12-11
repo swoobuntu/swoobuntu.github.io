@@ -10,9 +10,8 @@
     - { name: Terraform, icon: terraform/terraform-original.svg }
 - category: Container
   items:
+    - { name: Docker, icon: docker/docker-original.svg }
     - { name: Kubernetes (EKS · GKE), icon: kubernetes/kubernetes-original.svg }
-    - { name: Helm, icon: helm/helm-original.svg }
-    - { name: Kustomize }
 - category: CI/CD
   items:
     - { name: GitHub Actions, icon: githubactions/githubactions-original.svg }
@@ -23,13 +22,11 @@
     - { name: Oracle Database, icon: oracle/oracle-original.svg }
     - { name: PostgreSQL, icon: postgresql/postgresql-original.svg }
     - { name: MySQL, icon: mysql/mysql-original.svg }
-- category: Observability · Security
+- category: Observability
   items:
+    - { name: Prometheus, icon: prometheus/prometheus-original.svg }
+    - { name: Grafana, icon: grafana/grafana-original.svg }
     - { name: OpenTelemetry, icon: opentelemetry/opentelemetry-original.svg }
-    - { name: CloudWatch, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AmazonCloudWatch.svg" }
-    - { name: CloudTrail, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AWSCloudTrail.svg" }
-    - { name: AWS WAF, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AWSWAF.svg" }
-    - { name: GuardDuty, icon: "https://cdn.jsdelivr.net/npm/aws-icons@3.3.0/icons/architecture-service/AmazonGuardDuty.svg" }
 - category: OS
   items:
     - { name: Linux, icon: linux/linux-original.svg }
