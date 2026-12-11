@@ -198,6 +198,25 @@ img { max-width: 100%; height: auto; }
 .skill-group h3 { font-size: 1rem; color: var(--accent-text); }
 .skill-group .chips { margin-top: 12px; }
 
+/* ── 경력 기술 ──────────────────────────────────────────── */
+.career-list { display: flex; flex-direction: column; gap: 20px; }
+.career-card {
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: var(--radius); padding: 24px 26px; box-shadow: var(--shadow);
+}
+.career-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.career-head h3 { font-size: 1.2rem; margin: 2px 0 0; }
+.career-head p { margin: 0; }
+.career-sub { font-size: .92rem; color: var(--accent-text); margin: 18px 0 6px; }
+.career-card .bullets { color: var(--text-2); font-size: .95rem; }
+.achv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.achv { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--bg-alt); }
+.achv-title { margin: 0 0 4px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.achv-no {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none;
+  background: var(--accent); color: #fff; font-size: .75rem; font-weight: 800;
+}
+
 /* ── 자격증 ─────────────────────────────────────────────── */
 .cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; }
 .cert-card {
