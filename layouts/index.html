@@ -69,33 +69,7 @@
   </div>
 </section>
 
-<section id="projects" class="section">
-  <div class="wrap">
-    <h2 class="section-title reveal">프로젝트</h2>
-    <div class="project-grid">
-      {{ range hugo.Data.projects }}
-      <article class="project-card lift reveal">
-        <p class="card-meta"><span class="program-badge">{{ .program }}</span><span>{{ .period }}</span></p>
-        <h3><a href="{{ .page | relURL }}">{{ .title }}</a></h3>
-        <p class="card-role">{{ .role }}</p>
-        <p>{{ .summary }}</p>
-        <ul class="highlights">
-          {{ range .highlights }}<li>{{ . }}</li>{{ end }}
-        </ul>
-        <ul class="chips">
-          {{ range .stack }}<li>{{ . }}</li>{{ end }}
-        </ul>
-        <div class="card-links">
-          <a class="btn btn-primary" href="{{ .page | relURL }}">자세히 보기</a>
-          {{ range .repos }}<a class="btn" href="{{ .url }}" rel="noopener">{{ .label }}</a>{{ end }}
-        </div>
-      </article>
-      {{ end }}
-    </div>
-  </div>
-</section>
-
-<section id="certifications" class="section alt">
+<section id="certifications" class="section">
   <div class="wrap">
     <h2 class="section-title reveal">자격증 · 수료</h2>
     <div class="cert-grid">
@@ -116,6 +90,32 @@
         </p>
         {{ with .url }}<a class="text-link" href="{{ . }}" rel="noopener">인증 정보 보기 →</a>{{ end }}
       </div>
+      {{ end }}
+    </div>
+  </div>
+</section>
+
+<section id="projects" class="section alt">
+  <div class="wrap">
+    <h2 class="section-title reveal">프로젝트</h2>
+    <div class="project-grid">
+      {{ range hugo.Data.projects }}
+      <article class="project-card lift reveal">
+        <p class="card-meta"><span class="program-badge">{{ .program }}</span><span>{{ .period }}</span></p>
+        <h3><a href="{{ .page | relURL }}">{{ .title }}</a></h3>
+        <p class="card-role">{{ .role }}</p>
+        <p>{{ .summary }}</p>
+        <ul class="highlights">
+          {{ range .highlights }}<li>{{ . }}</li>{{ end }}
+        </ul>
+        <ul class="chips">
+          {{ range .stack }}<li>{{ . }}</li>{{ end }}
+        </ul>
+        <div class="card-links">
+          <a class="btn btn-primary" href="{{ .page | relURL }}">자세히 보기</a>
+          {{ range .repos }}<a class="btn" href="{{ .url }}" rel="noopener">{{ .label }}</a>{{ end }}
+        </div>
+      </article>
       {{ end }}
     </div>
   </div>
