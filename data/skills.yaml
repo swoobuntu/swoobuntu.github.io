@@ -27,6 +27,7 @@
     - { name: Prometheus, icon: prometheus/prometheus-original.svg }
     - { name: Grafana, icon: grafana/grafana-original.svg }
     - { name: OpenTelemetry, icon: opentelemetry/opentelemetry-original.svg }
-- category: OS
+- category: OS (Linux)
   items:
-    - { name: Linux, icon: linux/linux-original.svg }
+    - { name: "Red Hat 계열 : CentOS · Rocky Linux", icon: redhat/redhat-original.svg }
+    - { name: "Debian 계열 : Ubuntu", icon: ubuntu/ubuntu-original.svg }
