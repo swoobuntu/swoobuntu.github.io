@@ -27,27 +27,22 @@
   </div>
 </section>
 
-<section id="projects" class="section">
+<section id="skills" class="section">
   <div class="wrap">
-    <h2 class="section-title reveal">프로젝트</h2>
-    <div class="project-grid">
-      {{ range hugo.Data.projects }}
-      <article class="project-card lift reveal">
-        <p class="card-meta"><span class="program-badge">{{ .program }}</span><span>{{ .period }}</span></p>
-        <h3><a href="{{ .page | relURL }}">{{ .title }}</a></h3>
-        <p class="card-role">{{ .role }}</p>
-        <p>{{ .summary }}</p>
-        <ul class="highlights">
-          {{ range .highlights }}<li>{{ . }}</li>{{ end }}
+    <h2 class="section-title reveal">기술</h2>
+    <div class="skill-grid">
+      {{ range hugo.Data.skills }}
+      <div class="skill-group lift reveal">
+        <h3>{{ .category }}</h3>
+        <ul class="skill-list">
+          {{ range .items }}
+          <li>
+            {{ with .icon }}<img src="{{ if hasPrefix . "http" }}{{ . }}{{ else }}{{ $icons }}{{ . }}{{ end }}" alt="" width="22" height="22" loading="lazy">{{ else }}<span class="icon-fallback" aria-hidden="true"></span>{{ end }}
+            {{ .name }}
+          </li>
+          {{ end }}
         </ul>
-        <ul class="chips">
-          {{ range .stack }}<li>{{ . }}</li>{{ end }}
-        </ul>
-        <div class="card-links">
-          <a class="btn btn-primary" href="{{ .page | relURL }}">자세히 보기</a>
-          {{ range .repos }}<a class="btn" href="{{ .url }}" rel="noopener">{{ .label }}</a>{{ end }}
-        </div>
-      </article>
+      </div>
       {{ end }}
     </div>
   </div>
@@ -74,22 +69,27 @@
   </div>
 </section>
 
-<section id="skills" class="section">
+<section id="projects" class="section">
   <div class="wrap">
-    <h2 class="section-title reveal">기술</h2>
-    <div class="skill-grid">
-      {{ range hugo.Data.skills }}
-      <div class="skill-group lift reveal">
-        <h3>{{ .category }}</h3>
-        <ul class="skill-list">
-          {{ range .items }}
-          <li>
-            {{ with .icon }}<img src="{{ if hasPrefix . "http" }}{{ . }}{{ else }}{{ $icons }}{{ . }}{{ end }}" alt="" width="22" height="22" loading="lazy">{{ else }}<span class="icon-fallback" aria-hidden="true"></span>{{ end }}
-            {{ .name }}
-          </li>
-          {{ end }}
+    <h2 class="section-title reveal">프로젝트</h2>
+    <div class="project-grid">
+      {{ range hugo.Data.projects }}
+      <article class="project-card lift reveal">
+        <p class="card-meta"><span class="program-badge">{{ .program }}</span><span>{{ .period }}</span></p>
+        <h3><a href="{{ .page | relURL }}">{{ .title }}</a></h3>
+        <p class="card-role">{{ .role }}</p>
+        <p>{{ .summary }}</p>
+        <ul class="highlights">
+          {{ range .highlights }}<li>{{ . }}</li>{{ end }}
         </ul>
-      </div>
+        <ul class="chips">
+          {{ range .stack }}<li>{{ . }}</li>{{ end }}
+        </ul>
+        <div class="card-links">
+          <a class="btn btn-primary" href="{{ .page | relURL }}">자세히 보기</a>
+          {{ range .repos }}<a class="btn" href="{{ .url }}" rel="noopener">{{ .label }}</a>{{ end }}
+        </div>
+      </article>
       {{ end }}
     </div>
   </div>
