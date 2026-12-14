@@ -16,7 +16,7 @@ repos:
 
 | 항목 | 내용 |
 |---|---|
-| 무엇을 | 동물병원 관리 웹앱(Spring PetClinic)을 운영하기 위한 AWS 3-Tier 인프라 |
+| 개요 | 동물병원 관리 웹앱(Spring PetClinic)을 운영하기 위한 AWS 3-Tier 인프라 |
 | 목표 | 과제 필수 요소(Apache · Tomcat · RDS MySQL · mod_proxy) 구축<br>AWS Well-Architected 6 Pillars 기준 설계 결정 점검 |
 | 담당 역할 | **네트워크 · 보안** 설계 · 구축<br>(팀 파트 : 네트워크/보안 · WEB · WAS · DB · 모니터링) |
 | 구축 결과 | VPC 1 · 서브넷 16 (2 AZ)<br>커스텀 NACL 8 · **NAT Gateway 0**<br>VPC 엔드포인트 7 · WAF 규칙 6 |
