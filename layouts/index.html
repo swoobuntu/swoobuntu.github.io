@@ -85,7 +85,7 @@
             <p class="cert-issuer">{{ $c.summary.company }} · {{ .team }}</p>
             <h3>{{ .role }}</h3>
           </div>
-          <span class="program-badge">{{ .period }}</span>
+          {{ with .period }}<span class="program-badge">{{ . }}</span>{{ end }}
         </header>
         <h4 class="career-sub">담당 업무</h4>
         <ul class="bullets">{{ range .duties }}<li>{{ . }}</li>{{ end }}</ul>
