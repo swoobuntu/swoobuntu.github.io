@@ -2,7 +2,7 @@
 title: "EKS 기반 컨테이너 3-Tier 구축 · 운영"
 kicker: "KDT 개인 프로젝트"
 summary: "Spring Petclinic을 Web(nginx) · App(Spring) · Data(MySQL) 3계층으로 나눠 EKS에 배포하고, DB를 StatefulSet으로 직접 운영하며 백업 · 복구 · 수동 Failover를 수행한 뒤 관리형 DB와 비교"
-description: "Spring Petclinic EKS 3-Tier — Private 관리 경로, ALB target-type ip, NetworkPolicy 계층 설계, StatefulSet MySQL 운영 실습과 관리형 DB 비교"
+description: "Spring Petclinic EKS 3-Tier — Private 관리 경로, ALB target-type ip, NetworkPolicy 계층 설계, StatefulSet MySQL 직접 운영과 관리형 DB 비교"
 meta:
   - { label: "과정", value: "KDT 멀티클라우드 엔지니어 부트캠프 4기 · 컨테이너 프로젝트" }
   - { label: "담당", value: "설계 · 구축 전체 (1인)" }
@@ -22,7 +22,7 @@ meta:
 |---|---|---|
 | [관리 경로](#access) | 인터넷에 열지 않는 클러스터 관리 | SSM · EKS Private 엔드포인트 · ECR · S3 |
 | [Web · App 계층](#tiers) | Pod IP 직접 연결 · 자동 확장 · 계층 통제 설계 | ALB (LBC) · nginx · HPA · NetworkPolicy |
-| [DB 계층](#db) | StatefulSet 운영 실습 → 관리형 DB 결론 | StatefulSet · EBS CSI · Secrets Manager · IRSA |
+| [DB 계층](#db) | StatefulSet 직접 운영 → 관리형 DB 결론 | StatefulSet · EBS CSI · Secrets Manager · IRSA |
 
 ## 전체 구조
 
@@ -78,7 +78,7 @@ flowchart TB
 
 > **결론 — 구성 A 채택** : EKS에서 계층 격리는 서브넷이 아니라 NetworkPolicy가 담당하므로, 서브넷을 나눠도 격리 효과는 늘지 않고 유휴 노드 비용과 복잡도만 늘어남. B의 실익(IP 소진 격리 · 서브넷 단위 감사)은 대규모 Pod 밀도에서 의미가 있음
 
-## DB 계층 — StatefulSet 운영 실습 {#db}
+## DB 계층 — StatefulSet 직접 운영 {#db}
 
 **목표** : K8s 안에서 상태 계층을 직접 운영할 때의 운영 부담을 확인하기 위해, MySQL을 StatefulSet으로 배포하고 백업 · 장애조치 · 복구를 직접 수행
 
