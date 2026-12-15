@@ -165,7 +165,7 @@ flowchart TB
 **② 접속 · 권한 : SSM Session Manager, IAM 그룹 · MFA 강제**
 
 - Bastion · SSH 대신 SSM Session Manager 사용으로 관리용 인바운드 포트 제거, 접속 이력은 CloudTrail · 세션 로그로 기록
-- 팀원 권한은 파트별 IAM 그룹으로 부여, MFA 미등록 계정의 작업 차단. 서버 접속은 인스턴스 `Tier` 태그 기준 범위 제한으로 설계
+- 팀원 권한은 파트별 IAM 그룹으로 부여, MFA 미등록 계정의 작업 차단. 서버 접속은 인스턴스 `Tier` 태그 기준 범위 제한(ABAC) 적용
 
 **③ WAF · 보안 관측 : 관리형 규칙 선별, GuardDuty · Flow Logs · CloudTrail**
 
@@ -180,7 +180,7 @@ flowchart TB
 | IP Reputation | 25 | — |
 | Anonymous IP | 50 | — |
 
-- 중간 점검 시 비활성 상태였던 GuardDuty · Flow Logs 활성화 및 CloudTrail 설정 점검. 실시간 감시는 CloudWatch, 감사 · 장기 보관은 S3로 구성
+- 중간 점검 시 비활성 상태였던 GuardDuty · Flow Logs 활성화, CloudTrail 설정 점검, AWS Config로 리소스 구성 변경 기록. 실시간 감시는 CloudWatch, 감사 · 장기 보관은 S3로 구성
 
 ### 문제 해결 — WAF 오탐으로 인한 사진 업로드 차단
 

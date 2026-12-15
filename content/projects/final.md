@@ -194,7 +194,7 @@ repos:
 | 제어부 | EKS 1.36, 프라이빗 서브넷<br>API 엔드포인트 public + private (public은 허용 IP만)<br>제어부 로그 5종 | GKE 리전 클러스터, 프라이빗 노드<br>승인 네트워크로 API 접근 제한<br>릴리스 채널 자동 업그레이드 |
 | 기반 노드 | 관리형 노드 그룹 `t3.large` On-Demand 2대 고정<br>AL2023, 디스크 30GB | 리전 노드 풀 `e2-standard-2`<br>3개 영역 분산<br>자동 복구 · 자동 업그레이드 |
 | 탄력 노드 | Karpenter 1.14 NodePool<br>On-Demand `t3.medium` · `t3.large`<br>상한 CPU 8 · 메모리 16Gi<br>빈 노드 10분 뒤 회수, 한 번에 1대씩 축소 | 노드 풀 자동 확장<br>운영 중 최소 1대에서 최소 6대(영역당 2대) · 최대 9대로 조정 |
-| 앱 스케일링 | HPA 최소 2 · 최대 15 · CPU 70%<br>metrics-server, podAntiAffinity | 같은 매니페스트<br>평상시 앱 replicas 0 |
+| 앱 스케일링 | HPA 최소 2 · 최대 15 · CPU 70%<br>metrics-server, Topology Spread Constraints | 같은 매니페스트<br>평상시 앱 replicas 0 |
 | 파드 네트워크 | VPC CNI — 파드에 VPC IP 할당 | VPC-native 별칭 IP — 파드 · 서비스 보조 대역 |
 | 인그레스 | AWS Load Balancer Controller → ALB<br>IP 대상, ACM 인증서, HTTPS 리다이렉트 | GKE 내장 인그레스 → Cloud Load Balancing<br>Google 관리 인증서 |
 | 파드 권한 | EKS Pod Identity (Pod Identity Agent 애드온) | Workload Identity<br>노드 전용 서비스 계정 (로그 · 지표 쓰기, 이미지 읽기만) |
@@ -232,7 +232,7 @@ repos:
 
 **③ 파드 가용성 : HPA 최소 2개 + 파드 분산**
 
-- 노드 1대 장애 시 서비스 유지를 위해 HPA 최소 2개 설정, podAntiAffinity로 같은 서비스의 파드를 서로 다른 노드에 분산
+- 노드 1대 장애 시 서비스 유지를 위해 HPA 최소 2개 설정, Topology Spread Constraints로 같은 서비스의 파드를 노드 · AZ에 고르게 분산
 - Argo CD selfHeal이 HPA가 변경한 replicas를 Git 값으로 되돌리지 않도록, 앱 Application의 비교 대상에서 `/spec/replicas` 제외
 
 **④ 권한 · 접근 : Pod Identity · Workload Identity, Access Entry**
