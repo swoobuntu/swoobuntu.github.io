@@ -1,4 +1,4 @@
-# 최신 항목이 위로. kind: work | training | cert | edu | other
+# 최신 항목이 위로. kind: work | intern | training | cert | edu | other
 - date: "2026.12"
   kind: cert
   title: "Datadog Certified: Datadog Fundamentals 취득"
@@ -22,6 +22,12 @@
 - date: "2023.04"
   kind: cert
   title: AWS Certified Solutions Architect – Associate 취득
+- date: "2022.09 – 2023.02"
+  kind: intern
+  title: (주)데이타뱅크 · 인턴
+  bullets:
+    - Oracle DB 점검 업무 수행 (2022.09 – 2022.12)
+    - 인턴 종료 후 결원 대체 아르바이트 (2023.01 – 2023.02)
 - date: "2021.02 – 2024.01"
   kind: other
   title: 화성칼국수 · 외식업 자영업
